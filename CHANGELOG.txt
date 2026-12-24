@@ -1,0 +1,23 @@
+lenswright changelog
+====================
+
+2026-12-24 — 0.1.0 proof of concept
+- Initial Python package and project-local virtual-environment workflow.
+- Added explicit vector-PDF survey/trace route and provenance validation.
+- Added shader-equation distortion and vignette fitting with error reports.
+- Digitised Leica Summicron-M 35 mm f/2 ASPH. relative-distortion and f/2,
+  f/2.8, f/5.6 relative-illuminance vector charts.
+- Generated complete factory-based presets for those three apertures.
+- Validated the factory preset and all generated presets with the plugin's own
+  C codec in a temporary external harness; all round trips were bit-exact.
+- Added roadmap, implementation report, credits, and data notices.
+- No changes to spektrafilm-8bf or stockwright.
+
+2026-12-25 — 0.1.0 validation hardening
+- Added per-curve provenance checks, finite/duplicate aperture-key validation,
+  and non-finite vector-calibration checks.
+- Added distortion design-rank checks and corrected the ideal-image-height fit
+  prediction path.
+- Stored measured/predicted values and per-point residuals for every fit.
+- Revalidated the regenerated Leica profile and all three presets; 21 Python
+  tests and Ruff pass, and the plugin C codec round trips remain bit-exact.
