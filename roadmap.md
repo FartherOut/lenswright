@@ -29,8 +29,8 @@ library and visual host testing remain planned.
 
 ## Phase 2 — Source survey and lens curation (PoC complete; library planned)
 
-- Survey the local source tree under
-  `/home/master/Projects/temp/spektrafilm_sources/lenses/`.
+- Survey a local collection of manufacturer datasheets. Keep only PDF filenames
+  in portable project metadata; supply input locations at runtime.
 - Compare candidate sheets for usable distortion, vignetting, MTF, aperture,
   format, and optical metadata.
 - Select **Leica Summicron-M 35 mm f/2 ASPH.** for the first profile because its

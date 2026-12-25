@@ -24,7 +24,7 @@ film/paper profile schema or any stockwright profile payload.
 
 ## stockwright
 
-FartherOut (local reference checkout `/home/master/Projects/stockwright`).
+FartherOut / stockwright, <https://github.com/FartherOut/stockwright>.
 
 The PyMuPDF vector-path survey, cubic flattening, explicit axis calibration,
 and provenance-validation patterns were adapted from stockwright's GPL-3.0-or-later
@@ -35,11 +35,10 @@ the stockwright credit covers the adapted vector and provenance approach.
 ## Leica Camera AG
 
 Leica Camera AG, *LEICA SUMMICRON-M 35 mm f/2 ASPH. Technical Data*, January
-2016. Local read-only source:
-`/home/master/Projects/temp/spektrafilm_sources/lenses/35mm/rangefinder/leica/Summicron-M 35 mm ASPH II Technical Data_en.pdf`.
+2016. PDF filename: `Summicron-M 35 mm ASPH II Technical Data_en.pdf`.
 
 The manufacturer's published measurements are cited for provenance. The printed
-title uses `ASPH.`; the local filename contains `ASPH II`. The datasheet and its
+title uses `ASPH.`; the filename contains `ASPH II`. The datasheet and its
 graphics remain the manufacturer's property.
 
 ## lenswright

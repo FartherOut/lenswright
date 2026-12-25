@@ -30,6 +30,23 @@ def test_leica_profile_has_trace_provenance_and_valid_presets():
         assert set(profile["apertures"][aperture]["parameters"]) == set(LENS_DEFAULTS)
 
 
+def test_profile_sources_do_not_retain_local_paths():
+    profile = load_json(PROFILE_PATH)
+    source = profile["sources"][0]
+    assert source["filename"] == "Summicron-M 35 mm ASPH II Technical Data_en.pdf"
+    assert "path" not in source
+    assert validate_profile(profile) == []
+
+    source["path"] = "private/datasheet.pdf"
+    errors = validate_profile(profile)
+    assert any("local paths are not allowed" in error for error in errors)
+    del source["path"]
+
+    source["filename"] = "private/datasheet.pdf"
+    errors = validate_profile(profile)
+    assert any("PDF basename" in error for error in errors)
+
+
 def test_generated_presets_are_complete(tmp_path):
     profile = load_json(PROFILE_PATH)
     paths = generate_presets(profile, tmp_path)

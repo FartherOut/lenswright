@@ -23,8 +23,8 @@ simulation or a completed visual host test.
 
 ## 2. Compatibility authority and decisions
 
-The read-only compatibility reference was
-`/home/master/Projects/spektrafilm-8bf` at commit `a3c4890` on `dev`:
+The read-only compatibility reference was spektrafilm-8bf at commit `a3c4890`
+on `dev`:
 
 - `hosts/ps8bf/src/preset.c`: preset envelope and field-by-field JSON codec;
 - `hosts/ps8bf/src/params.h` and `params.c`: parameter block version 36,
@@ -49,17 +49,16 @@ were left unchanged.
 
 ## 3. Source survey
 
-Sources were read from the local tree
-`/home/master/Projects/temp/spektrafilm_sources/lenses/`. Paths below are
-relative to that root.
+Sources were read from a local datasheet collection. Only PDF filenames are
+recorded in portable project metadata; input locations are supplied at runtime.
 
 | Candidate | Source and observed content | Decision |
 |---|---|---|
-| Zeiss Planar T* 1.4/50 ZF | `35mm/slr/zeiss_z/planar_14_50_en.pdf`; two pages with specifications, MTF, relative illuminance, and distortion performance data. | Useful future candidate; requires chart-specific calibration and a 35 mm format mapping. |
-| Leica Summicron-M 35 mm f/2 ASPH. | `35mm/rangefinder/leica/Summicron-M 35 mm ASPH II Technical Data_en.pdf`; seven pages, vector Relative Distortion and three vignetting curves, MTF, format and 11-blade metadata. | **Selected PoC.** Best combination of traceable distortion/vignetting data and complete lens metadata. The printed title says ASPH.; the filename says ASPH II. |
-| Schneider G-Claron | `large_format/schneider/g_claron.pdf`; three-page German reproduction-optics brochure with optical/table information. | Not selected; extracted text did not provide a ready-made distortion/vignetting chart set. |
-| Sony Planar T* FE 50mm F1.4 ZA | `35mm/mirrorless/sony_fe/sony/SEL50F14Z_mksp.pdf`; two-page brochure/specification sheet, including 11-blade circular aperture and marketing references to distortion/CA. | Metadata candidate only at this stage; no measured distortion/vignetting curves were identified in the extracted text. |
-| Contax Planar T* 2/80 | `medium_format/contax_645/Planar2_80mm_e.pdf`; two pages with MTF, relative illuminance `E`, and distortion `V` charts. The text explicitly defines positive `V` as pincushion and negative `V` as barrel. | Good future candidate, but medium-format geometry must be mapped before fitting the full-frame-oriented shader controls. |
+| Zeiss Planar T* 1.4/50 ZF | `planar_14_50_en.pdf`; two pages with specifications, MTF, relative illuminance, and distortion performance data. | Useful future candidate; requires chart-specific calibration and a 35 mm format mapping. |
+| Leica Summicron-M 35 mm f/2 ASPH. | `Summicron-M 35 mm ASPH II Technical Data_en.pdf`; seven pages, vector Relative Distortion and three vignetting curves, MTF, format and 11-blade metadata. | **Selected PoC.** Best combination of traceable distortion/vignetting data and complete lens metadata. The printed title says ASPH.; the filename says ASPH II. |
+| Schneider G-Claron | `g_claron.pdf`; three-page German reproduction-optics brochure with optical/table information. | Not selected; extracted text did not provide a ready-made distortion/vignetting chart set. |
+| Sony Planar T* FE 50mm F1.4 ZA | `SEL50F14Z_mksp.pdf`; two-page brochure/specification sheet, including 11-blade circular aperture and marketing references to distortion/CA. | Metadata candidate only at this stage; no measured distortion/vignetting curves were identified in the extracted text. |
+| Contax Planar T* 2/80 | `Planar2_80mm_e.pdf`; two pages with MTF, relative illuminance `E`, and distortion `V` charts. The text explicitly defines positive `V` as pincushion and negative `V` as barrel. | Good future candidate, but medium-format geometry must be mapped before fitting the full-frame-oriented shader controls. |
 
 ## 4. Leica vector traces
 
@@ -141,7 +140,8 @@ factory look, so loading a preset does not inherit a previous look.
 
 ## 7. Validation performed
 
-- `.venv/bin/pytest -q` — **21 passed**.
+- `.venv/bin/pytest -q` — **21 passed, 1 skipped** (the optional local-PDF
+  integration test requires `LENSWRIGHT_LEICA_PDF`).
 - `.venv/bin/ruff check src tests` — **all checks passed**.
 - `.venv/bin/lenswright validate profiles/leica_summicron_m_35mm_f2_asph.json` —
   **OK**.
@@ -188,11 +188,11 @@ visual fidelity.
 
 ## 9. Reproduction
 
-From this directory, with the local virtual environment installed:
+From this directory, with the local virtual environment installed. Set
+`LENSWRIGHT_LEICA_PDF` to the datasheet location for this run; it is not serialized:
 
 ```sh
-.venv/bin/lenswright build-leica \
-  '/home/master/Projects/temp/spektrafilm_sources/lenses/35mm/rangefinder/leica/Summicron-M 35 mm ASPH II Technical Data_en.pdf' \
+.venv/bin/lenswright build-leica "$LENSWRIGHT_LEICA_PDF" \
   --profile profiles/leica_summicron_m_35mm_f2_asph.json \
   --presets presets
 

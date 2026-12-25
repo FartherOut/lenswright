@@ -21,3 +21,13 @@ lenswright changelog
 - Stored measured/predicted values and per-point residuals for every fit.
 - Revalidated the regenerated Leica profile and all three presets; 21 Python
   tests and Ruff pass, and the plugin C codec round trips remain bit-exact.
+
+2026-12-25 — privacy-preserving provenance
+- Replaced local Leica source paths with basename-only `filename` metadata in
+  the profile and its generator.
+- Added validation rejecting path-like source fields; PDF input locations remain
+  caller-supplied tracing inputs and are never serialized into JSON.
+- Removed hard-coded development paths from documentation and tests. The
+  optional Leica integration test now uses `LENSWRIGHT_LEICA_PDF`.
+- Current validation: 21 tests passed, one optional integration test skipped;
+  Ruff, plug-in generator tests, smoke tests, and the MinGW build pass.

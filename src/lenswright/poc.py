@@ -19,7 +19,9 @@ from .plugin import PARAMETER_BLOCK_VERSION, PLUGIN_BRANCH, PLUGIN_REVISION, neu
 from .profile import generate_presets
 from .vectorize import trace_drawing
 
-LEICA_SOURCE_PATH = "35mm/rangefinder/leica/Summicron-M 35 mm ASPH II Technical Data_en.pdf"
+# The caller supplies the input PDF location for tracing. Only its basename is
+# serialized into portable profile metadata; never write pdf_path into JSON.
+LEICA_SOURCE_FILENAME = "Summicron-M 35 mm ASPH II Technical Data_en.pdf"
 LEICA_ID = "leica_summicron_m_35mm_f2_asph"
 LEICA_NAME = "Leica Summicron-M 35 mm f/2 ASPH."
 CHART_PAGE_INDEX = 3  # PDF page 4; PyMuPDF indices are zero-based
@@ -164,12 +166,12 @@ def build_leica_profile(pdf_path: str | Path, *, global_search: bool = True) -> 
                 "id": "leica-technical-data-2016-01",
                 "document": "LEICA SUMMICRON-M 35 mm f/2 ASPH. Technical Data.",
                 "publisher": "Leica Camera AG",
-                "path": LEICA_SOURCE_PATH,
+                "filename": LEICA_SOURCE_FILENAME,
                 "pages": [1, 3, 4],
                 "version_date": "2016-01",
                 "notes": (
-                    "Read-only local manufacturer datasheet. The printed title is ASPH.; "
-                    "the local filename contains ASPH II. Chart page numbers in this record "
+                    "Manufacturer datasheet. The printed title is ASPH.; "
+                    "the filename contains ASPH II. Chart page numbers in this record "
                     "are 1-based; page_index values are PyMuPDF 0-based indices."
                 ),
             }

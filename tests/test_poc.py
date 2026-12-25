@@ -1,5 +1,6 @@
-"""Optional integration check against the read-only local Leica source."""
+"""Optional integration check against a caller-supplied Leica source."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -14,16 +15,18 @@ from lenswright.poc import (
 )
 from lenswright.vectorize import trace_drawing
 
-SOURCE = Path(
-    "/home/master/Projects/temp/spektrafilm_sources/lenses/35mm/rangefinder/leica/"
-    "Summicron-M 35 mm ASPH II Technical Data_en.pdf"
+SOURCE = os.environ.get("LENSWRIGHT_LEICA_PDF")
+
+
+@pytest.mark.skipif(
+    not SOURCE or not Path(SOURCE).exists(),
+    reason="local Leica datasheet is not available",
 )
-
-
-@pytest.mark.skipif(not SOURCE.exists(), reason="local Leica datasheet is not available")
 def test_leica_vector_charts_are_traceable():
+    assert SOURCE is not None
+    source = Path(SOURCE)
     distortion = trace_drawing(
-        str(SOURCE),
+        str(source),
         CHART_PAGE_INDEX,
         31,
         DISTORTION_X,
@@ -35,7 +38,7 @@ def test_leica_vector_charts_are_traceable():
     assert distortion[-1][1] == pytest.approx(0.82494, abs=1e-5)
     for drawing, expected_edge in ((88, 25.180369), (90, 42.785208), (92, 51.717024)):
         curve = trace_drawing(
-            str(SOURCE),
+            str(source),
             CHART_PAGE_INDEX,
             drawing,
             VIGNETTING_X,

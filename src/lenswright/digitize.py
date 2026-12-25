@@ -97,9 +97,22 @@ def _validate_source(source: Any, where: str) -> list[str]:
     if not isinstance(source, dict):
         return [f"{where}: must be an object"]
     errors = []
-    for key in ("document", "publisher"):
+    for key in ("document", "publisher", "filename"):
         if not isinstance(source.get(key), str) or not source[key].strip():
             errors.append(f"{where}.{key}: must be a non-empty string")
+    for key in source:
+        normalized = key.lower()
+        if (
+            "path" in normalized
+            or "directory" in normalized
+            or normalized in {"dir", "source_dir"}
+        ):
+            errors.append(f"{where}.{key}: local paths are not allowed; use filename")
+    filename = source.get("filename")
+    if isinstance(filename, str) and (
+        filename in {".", ".."} or "/" in filename or "\\" in filename
+    ):
+        errors.append(f"{where}.filename: must be a PDF basename, not a path")
     pages = source.get("pages")
     if not isinstance(pages, list) or not pages:
         errors.append(f"{where}.pages: must be a non-empty list of 1-based pages")
@@ -107,8 +120,6 @@ def _validate_source(source: Any, where: str) -> list[str]:
         for index, page in enumerate(pages):
             if isinstance(page, bool) or not isinstance(page, int) or page < 1:
                 errors.append(f"{where}.pages[{index}]: must be a positive integer")
-    if "path" in source and not isinstance(source["path"], str):
-        errors.append(f"{where}.path: must be a string when present")
     return errors
 
 

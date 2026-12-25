@@ -7,7 +7,8 @@ The manufacturer measurements are facts published by their respective makers
 and are cited for provenance; the datasheets themselves remain copyright their
 makers. In particular, the Leica Summicron-M 35 mm f/2 ASPH. Technical Data is
 Copyright Leica Camera AG. No ownership of the manufacturer's underlying
-measurements is claimed here.
+measurements is claimed here. Profile source metadata stores only the PDF
+filename; local input paths are not serialized.
 
 The lens profile schema, aperture records, vector traces, fits, and generated
 lens profile/preset data are FartherOut/lenswright work. The compatibility
@@ -25,8 +26,7 @@ Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**. Required attribution
 for the Leica lens profile includes:
 
 - Leica Camera AG, *LEICA SUMMICRON-M 35 mm f/2 ASPH. Technical Data*, January
-  2016, local source `35mm/rangefinder/leica/Summicron-M 35 mm ASPH II Technical
-  Data_en.pdf`;
+  2016, PDF filename `Summicron-M 35 mm ASPH II Technical Data_en.pdf`;
 - FartherOut / lenswright, modifications, vector traces, fits, and generated
   presets, 2026, CC BY-SA 4.0.
 

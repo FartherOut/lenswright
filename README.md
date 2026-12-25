@@ -13,7 +13,8 @@ printed title; the filename includes `ASPH II`). Its vector charts provide
 relative distortion and relative illuminance at f/2, f/2.8, and f/5.6. The
 record retains the traced points, calibration, and per-point fit residuals, and
 the generated presets contain explicitly fitted approximations for the plugin's
-radial distortion and vignette controls.
+radial distortion and vignette controls. Source metadata stores only the PDF
+basename; local input paths are used for tracing but are never serialized.
 
 The datasheet does not provide enough measurements to justify bokeh, chromatic
 aberration, coma, or Petzval swirl settings. Those effects remain at factory
