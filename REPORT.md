@@ -210,6 +210,9 @@ the checked-in artifacts were generated with the default search.
 ## 10. Credits
 
 See `CREDITS.md`, `LICENSE-DATA.md`, and `CHANGELOG.txt`. Manufacturer facts are
-cited for provenance; the datasheet remains copyright its maker. The plugin
-profile/preset structure is attributed to Andrea Volpato and spektrafilm. The
-vector approach is adapted from stockwright's GPL-licensed reference code.
+cited for provenance; the datasheet remains copyright its maker. The compatibility
+preset contract was inspected from spektrafilm-8bf's C/C++ sources (FartherOut),
+with OFX parameter/GPU lineage where applicable; it is not attributed to Andrea
+Volpato's Python reference. The vector approach is adapted from stockwright's
+GPL-licensed reference code. Stockwright's film/paper profile schema and
+Andrea-derived data notices are separate from lenswright's lens profile schema.

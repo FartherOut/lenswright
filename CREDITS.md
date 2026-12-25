@@ -1,15 +1,26 @@
 # Credits and attributions
 
-## spektrafilm
+## spektrafilm-8bf and OFX compatibility
+
+FartherOut / spektrafilm-8bf, <https://github.com/FartherOut/spektrafilm-8bf>.
+lenswright treats the current `spektrafilm-8bf` C/C++ sources as the compatibility
+authority. The preset envelope, parameter names/ranges, factory defaults, and
+preset compatibility structure come from that C/C++ contract. The plug-in's
+parameter/GPU lineage includes Aedan Diez's spektrafilm OFX,
+<https://github.com/chaert-s/spektrafilm-ofx>. lenswright does not use OFX's
+`spektrafilm-preset-v1` format or its Effects source; the available OFX source
+does not contain the later Effects schema. The inspected revision is `a3c4890`
+on `dev` (parameter block version 36). No plugin source was modified.
+
+## spektrafilm (film/paper data only)
 
 Andrea Volpato, <https://github.com/andreavolpato/spektrafilm>.
 
-lenswright treats the current `spektrafilm-8bf` C/C++ sources as the compatibility
-authority. The preset envelope, parameter names/ranges, factory defaults, and
-profile/preset structure are attributed to Andrea Volpato. The plugin source is
-GPL-3.0-or-later; the profile data carries the upstream CC BY-SA 4.0 notices.
-The inspected revision is `a3c4890` on `dev` (parameter block version 36).
-No plugin source was modified.
+Andrea's project is the upstream source for original film/paper profile data and
+film modeling. It is not the source of lenswright's `lenswright-profile` schema,
+lens-effect framework, or preset envelope. Stockwright's film/paper profiles use
+Andrea's schema and CC BY-SA 4.0 notices; lenswright does not reuse that
+film/paper profile schema or any stockwright profile payload.
 
 ## stockwright
 
@@ -18,7 +29,8 @@ FartherOut (local reference checkout `/home/master/Projects/stockwright`).
 The PyMuPDF vector-path survey, cubic flattening, explicit axis calibration,
 and provenance-validation patterns were adapted from stockwright's GPL-3.0-or-later
 code. lenswright is an independent package and does not import stockwright at
-runtime. No film-stock conversion logic is used.
+runtime. No film-stock conversion logic or film/paper profile payload is used;
+the stockwright credit covers the adapted vector and provenance approach.
 
 ## Leica Camera AG
 
