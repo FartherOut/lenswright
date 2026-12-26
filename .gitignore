@@ -7,3 +7,7 @@ __pycache__/
 build/
 dist/
 .DS_Store
+
+# user-created lens records and generated presets
+profiles/*.json
+presets/*.json

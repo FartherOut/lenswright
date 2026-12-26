@@ -47,11 +47,6 @@ def _parser() -> argparse.ArgumentParser:
     preset.add_argument("aperture")
     preset.add_argument("--base", help="optional complete base preset JSON")
 
-    build = subparsers.add_parser("build-leica", help="rebuild the included Leica proof of concept")
-    build.add_argument("pdf")
-    build.add_argument("--profile", default="profiles/leica_summicron_m_35mm_f2_asph.json")
-    build.add_argument("--presets", default="presets", help="preset directory; use an empty value to skip")
-    build.add_argument("--local-fit", action="store_true", help="use faster multi-start local fitting")
     return parser
 
 
@@ -101,20 +96,6 @@ def main(argv: list[str] | None = None) -> int:
             profile = load_profile(args.profile)
             base = load_json(args.base) if args.base else None
             print(json.dumps(preset_from_profile(profile, args.aperture, base=base), indent=2, ensure_ascii=False))
-            return 0
-        if args.command == "build-leica":
-            from .poc import write_leica_build
-
-            presets = None if not args.presets else args.presets
-            profile_path, paths = write_leica_build(
-                args.pdf,
-                profile_path=args.profile,
-                presets_directory=presets,
-                global_search=not args.local_fit,
-            )
-            print(profile_path)
-            for path in paths:
-                print(path)
             return 0
         raise ValueError(f"unknown command {args.command}")
     except (OSError, TypeError, ValueError, IndexError, json.JSONDecodeError) as error:

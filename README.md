@@ -1,43 +1,136 @@
+> [!NOTE]
+>
+> This is a 100% AI agent coded project (except parts of this readme), developed on local hardware running open weight models in OpenCode.
+
 # lenswright
 
-`lenswright` is a local Python toolkit for turning manufacturer lens datasheets
-into provenance-preserving lens records and compatible `spektrafilm-8bf` presets.
-It is deliberately independent of the plugin checkout at runtime: the plugin's
-current C sources are the compatibility reference, while the JSON contract and
-factory base are packaged with this project.
+lenswright is a companion application that creates and adapts lens profiles for the
+[spektrafilm-8bf](https://github.com/FartherOut/spektrafilm-8bf) plug-in, a
+film-simulation plug-in for Affinity and other hosts that load Photoshop 8BF
+plug-ins. It authors lens records from user-supplied manufacturer datasheets,
+traces vector charts, fits the plug-in's distortion and vignette controls, and
+writes complete preset JSON files. A finished preset can be loaded as an external
+spektrafilm preset without touching any C++ or shader code.
 
-## Proof of concept
+lenswright is a generic toolkit: users supply source documents and create their
+own profiles and presets.
+The preset contract and compatibility target come from spektrafilm-8bf (FartherOut);
+the vector tracing and provenance approach is adapted from stockwright (FartherOut).
+Full attributions are in `docs/CREDITS.md`.
 
-The included record is the **Leica Summicron-M 35 mm f/2 ASPH.** (the PDF's
-printed title; the filename includes `ASPH II`). Its vector charts provide
-relative distortion and relative illuminance at f/2, f/2.8, and f/5.6. The
-record retains the traced points, calibration, and per-point fit residuals, and
-the generated presets contain explicitly fitted approximations for the plugin's
-radial distortion and vignette controls. Source metadata stores only the PDF
-basename; local input paths are used for tracing but are never serialized.
+## Setting up
 
-The datasheet does not provide enough measurements to justify bokeh, chromatic
-aberration, coma, or Petzval swirl settings. Those effects remain at factory
-neutral values; the 11-blade diaphragm is metadata, not a reason to invent a
-bokeh effect. MTF is not mapped to the plugin's scanner MTF control.
+Python 3.12 or newer and git are required.
 
-## Commands
+**Windows (PowerShell):**
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev]'
-.venv/bin/lenswright --help
-.venv/bin/lenswright validate profiles/leica_summicron_m_35mm_f2_asph.json
-.venv/bin/lenswright generate profiles/leica_summicron_m_35mm_f2_asph.json \
-  --output presets
-.venv/bin/pytest
+```powershell
+# Python from python.org (tick "Add to PATH"), Git from git-scm.com
+git clone https://github.com/FartherOut/lenswright.git
+cd lenswright
+py -m venv .venv
+.venv\Scripts\pip install -e .
+.venv\Scripts\Activate.ps1
+# if PowerShell refuses the script: Set-ExecutionPolicy -Scope Process RemoteSigned
 ```
 
-`trace` exposes the vector-PDF route for a manually selected chart. Page
-indices are zero-based, matching PyMuPDF and stockwright. A chart must be selected
-with an explicit drawing/path and axis calibration; lenswright does not guess
-which printed curve is which.
+**Arch Linux (fish):**
 
-See [roadmap.md](roadmap.md) for the planned phases and
-[REPORT.md](REPORT.md) for the source survey, fit results, validation, and
-framework gaps.
+```fish
+sudo pacman -S --needed python git
+git clone https://github.com/FartherOut/lenswright.git
+cd lenswright
+python -m venv .venv
+.venv/bin/pip install -e .
+source .venv/bin/activate.fish
+```
+
+**Debian-based Linux (bash):**
+
+```bash
+sudo apt install python3-venv git
+git clone https://github.com/FartherOut/lenswright.git
+cd lenswright
+python3 -m venv .venv
+.venv/bin/pip install -e .
+source .venv/bin/activate
+```
+
+Activation lasts for that terminal only; run it again after opening a new
+one. Without it, prefix commands with `.venv\Scripts\` / `.venv/bin/`.
+
+## Usage
+
+Every profile ends the same way: `lenswright validate` checks a lens record and
+`lenswright generate` writes one complete spektrafilm preset per aperture. The
+routes differ only in where the record comes from.
+
+**From a user-supplied manufacturer datasheet**, the main route:
+
+```
+lenswright survey sheet.pdf
+lenswright trace sheet.pdf --page <n> --drawing <n> \
+  --x-origin <v> --x-scale <v> --y-origin <v> --y-scale <v> > points.json
+```
+
+`survey` lists the vector curve-like paths of the PDF, each with its page and
+drawing index; `trace` reads the exact vector path you select and calibrates the
+axes from the sheet's own tick labels. Page and drawing indices are zero-based,
+matching PyMuPDF. Paste the traced points into a profile record, cite the document
+and page, and mark anything the sheet does not print as `modelled` with a method
+string. Then:
+
+```
+lenswright validate profiles/my_lens.json
+lenswright generate profiles/my_lens.json --output presets
+```
+
+`generate` starts from the packaged factory preset, or from an explicitly supplied
+`--base` preset, and overlays each aperture's complete lens package on that base
+look. Source metadata stores the PDF basename; input paths remain runtime-only.
+
+See [REPORT.md](docs/REPORT.md) for the implementation notes and limitations, and
+[roadmap.md](docs/roadmap.md) for the planned work.
+
+## Data sources and provenance
+
+- **spektrafilm-8bf** (FartherOut): the compatibility authority for the preset
+  envelope, parameter names and ranges, factory defaults, and lens controls. Its
+  parameter/GPU lineage includes spektrafilm OFX (Aedan Diez), where applicable.
+- **stockwright** (FartherOut): vector-path extraction, explicit axis calibration,
+  and provenance-validation patterns; GPL-3.0-or-later.
+- **User-supplied datasheets**: each profile cites its source document and page.
+  Datasheets and their graphics remain copyright their respective makers; users
+  retain the relevant attribution and licence notices.
+
+Digitised chart expressions, fit reports, and generated lens profiles/presets are
+CC BY-SA 4.0 when created by lenswright. Full attributions: `docs/CREDITS.md`;
+data terms: `LICENSE-DATA.md`.
+
+## Licence
+
+Code is GPL-3.0-or-later (`LICENSE`). Digitised chart expressions, fit reports, and
+generated lens profiles/presets are CC BY-SA 4.0 (`LICENSE-DATA.md`) when created
+by lenswright; user-supplied datasheets remain their makers' property. Derived
+profiles should credit the relevant datasheet and note any changes.
+
+## Layout
+
+```
+profiles/            user-created lens profile JSON
+presets/             user-generated complete spektrafilm presets
+src/lenswright/      the package: schema, digitize, vectorize, fit, plugin, cli
+tests/               synthetic structural, fitting, and preset tests
+docs/                generic roadmap, implementation report, and credits
+```
+
+## Development
+
+```
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest
+.venv/bin/ruff check src tests
+```
+
+The `dev` extra adds pytest and ruff, the tools the test suite and linting need.
+The tests generate synthetic PDFs and profiles at runtime.
