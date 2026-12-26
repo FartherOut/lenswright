@@ -53,16 +53,19 @@ approximations inside the plug-in's parameter ranges.
 
 `generate` starts from the packaged factory preset, or from an explicitly supplied
 `--base` preset, and overlays each aperture's complete lens package on that base
-look. Effects without a justified mapping use neutral defaults.
+look. Family records use the same complete packages for each discrete focal-length
+variant and aperture. Effects without a justified mapping use neutral defaults.
+There is no interpolation or extrapolation between focal lengths.
 
 ## 5. Validation
 
 The test suite generates its inputs at runtime:
 
 - vector extraction tests use generated PDFs;
-- profile tests cover provenance, calibration, aperture keys, and parameter
-  validation with synthetic profiles;
-- preset tests cover complete factory-based overlays;
+- profile tests cover provenance, calibration, aperture keys, family focal
+  variants, and parameter validation with synthetic profiles and families;
+- preset tests cover complete factory-based overlays for single lenses and
+  focal-length families;
 - numerical tests cover the fitting equations with synthetic curves.
 
 Run the checks from the repository root:

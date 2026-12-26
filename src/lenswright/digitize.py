@@ -18,6 +18,8 @@ from .plugin import validate_parameters
 
 PROFILE_SCHEMA = "lenswright-profile"
 PROFILE_VERSION = 1
+FAMILY_SCHEMA = "lenswright-family"
+FAMILY_VERSION = 1
 ID_PATTERN = re.compile(r"^[a-z0-9_]+$")
 ORIGINS = {"sheet", "modelled"}
 
@@ -253,6 +255,71 @@ def validate_profile(record: dict[str, Any], *, require_presets: bool = True) ->
                         for error in validate_parameters(parameters, require_all=True)
                     )
     return errors
+
+
+def validate_family_profile(
+    record: dict[str, Any], *, require_presets: bool = True
+) -> list[str]:
+    """Validate a family record and each complete version 1 variant profile."""
+    if not isinstance(record, dict):
+        return ["family profile must be a JSON object"]
+    errors = []
+    if record.get("schema") != FAMILY_SCHEMA:
+        errors.append(f"schema must be {FAMILY_SCHEMA!r}")
+    if record.get("version") != FAMILY_VERSION:
+        errors.append(f"version must be {FAMILY_VERSION}")
+    lens_id = record.get("id")
+    if not isinstance(lens_id, str) or not ID_PATTERN.fullmatch(lens_id):
+        errors.append("id: must be a non-empty lowercase slug ([a-z0-9_]+)")
+    if not isinstance(record.get("name"), str) or not record["name"].strip():
+        errors.append("name: must be a non-empty string")
+    manufacturer = record.get("manufacturer")
+    if not isinstance(manufacturer, str) or not manufacturer.strip():
+        errors.append("manufacturer: must be a non-empty string")
+
+    variants = record.get("variants")
+    if not isinstance(variants, list) or not variants:
+        errors.append("variants: must be a non-empty list")
+        return errors
+
+    seen_focal_lengths: dict[float, int] = {}
+    for index, variant in enumerate(variants):
+        where = f"variants[{index}]"
+        if not isinstance(variant, dict):
+            errors.append(f"{where}: must be a JSON object")
+            continue
+        focal_length = variant.get("focal_length_mm")
+        if (
+            isinstance(focal_length, bool)
+            or not isinstance(focal_length, (int, float))
+            or not math.isfinite(focal_length)
+            or focal_length <= 0
+        ):
+            errors.append(f"{where}.focal_length_mm: must be a finite positive number")
+        else:
+            value = float(focal_length)
+            if value in seen_focal_lengths:
+                errors.append(
+                    f"{where}.focal_length_mm: duplicates focal length "
+                    f"of variant {seen_focal_lengths[value]}"
+                )
+            else:
+                seen_focal_lengths[value] = index
+
+        nested = variant.get("profile")
+        if not isinstance(nested, dict):
+            errors.append(f"{where}.profile: must be a JSON object")
+            continue
+        nested_errors = validate_profile(nested, require_presets=require_presets)
+        errors.extend(f"{where}.profile: {error}" for error in nested_errors)
+    return errors
+
+
+def validate_record(record: dict[str, Any], *, require_presets: bool = True) -> list[str]:
+    """Validate either a single lens profile or a discrete focal-length family."""
+    if isinstance(record, dict) and record.get("schema") == FAMILY_SCHEMA:
+        return validate_family_profile(record, require_presets=require_presets)
+    return validate_profile(record, require_presets=require_presets)
 
 
 def load_json(path: str | Path) -> dict[str, Any]:

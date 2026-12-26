@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from .digitize import load_json, validate_profile
+from .digitize import load_json, validate_record
 from .profile import generate_presets, load_profile, preset_from_profile
 from .vectorize import candidate_curves, trace_drawing
 
@@ -37,15 +37,19 @@ def _parser() -> argparse.ArgumentParser:
     validate = subparsers.add_parser("validate", help="validate a lenswright profile")
     validate.add_argument("profile")
 
-    generate = subparsers.add_parser("generate", help="generate one preset per aperture")
+    generate = subparsers.add_parser(
+        "generate", help="generate aperture presets, including family focal lengths"
+    )
     generate.add_argument("profile")
     generate.add_argument("--output", required=True, help="preset output directory")
     generate.add_argument("--base", help="optional complete base preset JSON")
+    generate.add_argument("--focal-length", help="optional family focal length in mm")
 
     preset = subparsers.add_parser("preset", help="write one aperture preset to stdout")
     preset.add_argument("profile")
     preset.add_argument("aperture")
     preset.add_argument("--base", help="optional complete base preset JSON")
+    preset.add_argument("--focal-length", help="family focal length in mm")
 
     return parser
 
@@ -78,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "validate":
             profile = load_json(args.profile)
-            errors = validate_profile(profile, require_presets=True)
+            errors = validate_record(profile, require_presets=True)
             if errors:
                 for error in errors:
                     print(error, file=sys.stderr)
@@ -88,14 +92,27 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "generate":
             profile = load_profile(args.profile)
             base = load_json(args.base) if args.base else None
-            paths = generate_presets(profile, args.output, base=base)
+            paths = generate_presets(
+                profile, args.output, base=base, focal_length=args.focal_length
+            )
             for path in paths:
                 print(path)
             return 0
         if args.command == "preset":
             profile = load_profile(args.profile)
             base = load_json(args.base) if args.base else None
-            print(json.dumps(preset_from_profile(profile, args.aperture, base=base), indent=2, ensure_ascii=False))
+            print(
+                json.dumps(
+                    preset_from_profile(
+                        profile,
+                        args.aperture,
+                        base=base,
+                        focal_length=args.focal_length,
+                    ),
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
             return 0
         raise ValueError(f"unknown command {args.command}")
     except (OSError, TypeError, ValueError, IndexError, json.JSONDecodeError) as error:

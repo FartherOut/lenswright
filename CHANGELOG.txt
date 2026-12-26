@@ -1,6 +1,16 @@
 lenswright changelog
 ====================
 
+Unreleased
+- Added `lenswright-family` version 1 records with explicit discrete focal-length
+  variants and manufacturer metadata. Existing `lenswright-profile` version 1
+  records remain supported.
+- Added focal-aware validation and preset generation. Family generation writes
+  one complete preset per focal length and aperture, with optional
+  `--focal-length` selection for generation and single-preset output.
+- Kept the implementation generic; no combine command or datasheet conversion
+  workflow was added.
+
 2026-12-26 — 0.1.0 generic toolkit cleanup
 - Removed all bundled manufacturer profiles and presets.
 - Removed the datasheet-specific builder and its tests.

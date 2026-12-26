@@ -31,7 +31,8 @@ Status: generic toolkit for user-created profiles and presets.
 - Fit distortion and vignetting to the current plug-in equations while retaining
   raw traces, fit reports, and per-point residuals.
 - Generate one complete preset per aperture from the packaged factory base or an
-  explicitly supplied base preset.
+  explicitly supplied base preset. Family records generate per focal length and
+  aperture, with exact choices only.
 - Effects without a justified mapping use neutral defaults.
 
 ## Phase 4 — Synthetic validation

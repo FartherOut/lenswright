@@ -3,14 +3,16 @@
 import json
 from copy import deepcopy
 
-from lenswright.digitize import validate_profile
+import pytest
+
+from lenswright.digitize import validate_profile, validate_record
 from lenswright.plugin import (
     LENS_DEFAULTS,
     factory_preset,
     neutral_lens_parameters,
     validate_preset,
 )
-from lenswright.profile import generate_presets
+from lenswright.profile import generate_presets, preset_from_profile
 
 
 def _axis(label):
@@ -146,3 +148,79 @@ def test_non_finite_aperture_keys_are_rejected():
     profile["apertures"]["nan"] = deepcopy(profile["apertures"]["2.0"])
     errors = validate_profile(profile)
     assert any("apertures.nan" in error for error in errors)
+
+
+def _family():
+    first = _profile()
+    first["id"] = "test_210"
+    first["name"] = "Test lens 210"
+    first["apertures"]["2.0"]["parameters"]["distortion_k1"] = 0.1
+    first["apertures"]["2.0"]["parameters"]["vignette_focal_length"] = 210.0
+    second = _profile()
+    second["id"] = "test_240"
+    second["name"] = "Test lens 240"
+    second["apertures"]["2.0"]["parameters"]["distortion_k1"] = 0.2
+    second["apertures"]["2.0"]["parameters"]["vignette_focal_length"] = 240.0
+    return {
+        "schema": "lenswright-family",
+        "version": 1,
+        "id": "test_family",
+        "name": "Test family",
+        "manufacturer": "Test manufacturer",
+        "variants": [
+            {"focal_length_mm": 240, "profile": second},
+            {"focal_length_mm": 210, "profile": first},
+        ],
+    }
+
+
+def test_family_profile_generates_focal_and_aperture_presets(tmp_path):
+    family = _family()
+    assert validate_record(family) == []
+    paths = generate_presets(family, tmp_path)
+    assert [path.name for path in paths] == [
+        "test_family_f210mm_f2.json",
+        "test_family_f240mm_f2.json",
+    ]
+    presets = [json.loads(path.read_text()) for path in paths]
+    assert [preset["name"] for preset in presets] == [
+        "Test family 210 mm f/2",
+        "Test family 240 mm f/2",
+    ]
+    assert presets[0]["params"]["distortion_k1"] == 0.1
+    assert presets[1]["params"]["distortion_k1"] == 0.2
+    assert all(validate_preset(preset, require_all_lens=True) == [] for preset in presets)
+
+
+def test_family_preset_resolves_focal_length_numerically():
+    family = _family()
+    preset = preset_from_profile(family, "2", focal_length="210")
+    assert preset["name"] == "Test family 210 mm f/2"
+    assert preset["params"]["vignette_focal_length"] == 210.0
+    with pytest.raises(ValueError, match="requires a focal length"):
+        preset_from_profile(family, "2")
+    with pytest.raises(ValueError, match="not present"):
+        preset_from_profile(family, "2", focal_length=300)
+
+
+def test_family_rejects_duplicate_focal_lengths():
+    family = _family()
+    family["variants"][1]["focal_length_mm"] = 240
+    errors = validate_record(family)
+    assert any("duplicates focal length" in error for error in errors)
+
+
+def test_family_requires_manufacturer_and_valid_variant_profiles():
+    family = _family()
+    del family["manufacturer"]
+    family["variants"][0]["profile"]["charts"]["distortion"]["origin"] = "modelled"
+    family["variants"][0]["profile"]["charts"]["distortion"].pop("method", None)
+    errors = validate_record(family)
+    assert any("manufacturer" in error for error in errors)
+    assert any("variants[0].profile" in error for error in errors)
+
+
+def test_single_profile_rejects_focal_length_argument(tmp_path):
+    profile = _profile()
+    with pytest.raises(ValueError, match="only valid for a family profile"):
+        generate_presets(profile, tmp_path, focal_length=210)

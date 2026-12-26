@@ -61,9 +61,11 @@ one. Without it, prefix commands with `.venv\Scripts\` / `.venv/bin/`.
 
 ## Usage
 
-Every profile ends the same way: `lenswright validate` checks a lens record and
-`lenswright generate` writes one complete spektrafilm preset per aperture. The
-routes differ only in where the record comes from.
+Every record ends the same way: `lenswright validate` checks a single-lens or
+family record, and `lenswright generate` writes complete spektrafilm presets.
+A single-lens record produces one preset per aperture. A family record produces
+one preset per focal length and aperture; `--focal-length` limits generation to
+one variant. The routes differ only in where the record comes from.
 
 **From a user-supplied manufacturer datasheet**, the main route:
 
@@ -88,6 +90,19 @@ lenswright generate profiles/my_lens.json --output presets
 `generate` starts from the packaged factory preset, or from an explicitly supplied
 `--base` preset, and overlays each aperture's complete lens package on that base
 look. Source metadata stores the PDF basename; input paths remain runtime-only.
+
+Family records use `lenswright-family` version 1. They have an explicit
+manufacturer and discrete `focal_length_mm` variants. Each variant wraps a
+complete `lenswright-profile` version 1 record, preserving its charts, fits and
+provenance. Existing version 1 records remain valid. Focal lengths and apertures
+are exact choices; lenswright does not interpolate or extrapolate between them,
+and continuous zoom ranges are not covered.
+
+For a family, `preset` also accepts `--focal-length <mm>` to select one variant:
+
+```
+lenswright preset profiles/my_family.json 2.8 --focal-length 210
+```
 
 See [REPORT.md](docs/REPORT.md) for the implementation notes and limitations, and
 [roadmap.md](docs/roadmap.md) for the planned work.
