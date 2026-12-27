@@ -8,6 +8,6 @@ build/
 dist/
 .DS_Store
 
-# user-created lens records and generated presets
-profiles/*.json
-presets/*.json
+# Processed lens records and presets are user data, not project source
+/profiles/
+/presets/
