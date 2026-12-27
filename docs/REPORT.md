@@ -71,6 +71,8 @@ The test suite generates its inputs at runtime:
   variants, and parameter validation with synthetic profiles and families;
 - preset tests cover complete factory-based overlays for single lenses and
   focal-length families;
+- metadata tests cover descriptive datasheet fields, validation, family
+  inheritance and the boundary between source metadata and generated presets;
 - numerical tests cover the fitting equations with synthetic curves.
 
 Run the checks from the repository root:
@@ -91,6 +93,9 @@ Visual fidelity requires separate host import and render testing.
 - Native frame and image-circle mappings are explicit metadata; a mismatched
   output aspect ratio still requires an intentional crop or gate choice.
 - Automatic chart identification is left to explicit user selection.
+- Descriptive metadata such as intended application, mount and spectral range is
+  retained for research and cataloguing, but does not enable spectral rendering,
+  application filtering or NIR simulation in the plug-in.
 
 ## 7. Reproduction with user data
 

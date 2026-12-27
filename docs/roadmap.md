@@ -4,6 +4,10 @@ Status: generic toolkit for user-created profiles and presets.
 
 ## Completed
 
+- Added optional datasheet metadata for applications, mount, spectral range,
+  coatings, MTF information and extensible notes, with validation and family
+  inheritance. Descriptive metadata remains separate from rendering presets.
+
 ## Phase 0 — Compatibility survey
 
 - Inspect the `spektrafilm-8bf` preset codec, parameter defaults, validator ranges,

@@ -120,6 +120,41 @@ For a family, `preset` also accepts `--focal-length <mm>` to select one variant:
 lenswright preset profiles/my_family.json 2.8 --focal-length 210
 ```
 
+### Datasheet metadata
+
+Profiles and families can include an optional `metadata` object for descriptive
+information collected from datasheets. It is validated and retained in the JSON
+record, but is not copied into generated presets or used to change lens
+parameters. Existing version 1 records do not need this object.
+
+Common fields include:
+
+- `applications`: a list of intended uses, such as `photography` or
+  `machine_vision`; multiple applications are allowed.
+- `mount` and `sensor_format`: the lens mount and intended image format.
+- `image_circle_diameter_mm`: the declared image-circle diameter.
+- `spectral_range_nm`: an object with `min` and `max` wavelengths in nanometres.
+- `coatings`: a list of coating descriptions. These are descriptions, not proof
+  of NIR or SWIR performance.
+- `magnification` and `working_distance_mm`: objects with `min` and `max` values.
+- `numerical_aperture`: a positive numerical aperture value.
+- `mtf`: optional availability, spatial-frequency units, orientations and notes.
+- `spectral_transmission`: optional provenance and wavelength/transmission points.
+  Transmission values must be between 0 and 1 and wavelengths must increase.
+- `optical_notes`, `mechanical_notes` and `notes`: additional source notes.
+- `extensions`: an object for manufacturer-specific or future metadata.
+
+Unknown metadata keys are retained as extension data. They have no rendering
+meaning until a consumer explicitly defines one. Family metadata can be
+overlaid with variant metadata using `lenswright.metadata.resolve_metadata`;
+variant fields replace the corresponding family fields without modifying either
+record.
+
+A single-lens record may also have a top-level `manufacturer` string. The
+plug-in already uses this field for lens-list grouping, so adding it to a record
+can place that lens in the appropriate manufacturer section without any plug-in
+code change.
+
 See [REPORT.md](docs/REPORT.md) for the implementation notes and limitations, and
 [roadmap.md](docs/roadmap.md) for the planned work.
 

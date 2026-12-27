@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .metadata import validate_metadata
 from .native_image import validate_native_image
 from .plugin import validate_parameters
 
@@ -201,6 +202,12 @@ def validate_profile(record: dict[str, Any], *, require_presets: bool = True) ->
         errors.append("id: must be a non-empty lowercase slug ([a-z0-9_]+)")
     if not isinstance(record.get("name"), str) or not record["name"].strip():
         errors.append("name: must be a non-empty string")
+    if "manufacturer" in record and (
+        not isinstance(record["manufacturer"], str) or not record["manufacturer"].strip()
+    ):
+        errors.append("manufacturer: must be a non-empty string")
+    if "metadata" in record:
+        errors.extend(validate_metadata(record["metadata"]))
     sources = record.get("sources")
     if not isinstance(sources, list) or not sources:
         errors.append("sources: must be a non-empty list")
@@ -281,6 +288,8 @@ def validate_family_profile(
         errors.append("manufacturer: must be a non-empty string")
     if "native_image" in record:
         errors.extend(validate_native_image(record["native_image"], where="native_image"))
+    if "metadata" in record:
+        errors.extend(validate_metadata(record["metadata"], where="metadata"))
 
     variants = record.get("variants")
     if not isinstance(variants, list) or not variants:

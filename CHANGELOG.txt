@@ -2,6 +2,10 @@ lenswright changelog
 ====================
 
 Unreleased
+- Added optional datasheet metadata to single-lens and family records, including
+  intended applications, mount, spectral range, coatings, MTF information and
+  extensible source notes. Metadata is validated and retained without changing
+  generated presets or lens parameters.
 - Added `lenswright-family` version 1 records with explicit discrete focal-length
   variants and manufacturer metadata. Existing `lenswright-profile` version 1
   records remain supported.
