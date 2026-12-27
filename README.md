@@ -9,14 +9,14 @@ lenswright is a companion application that creates and adapts lens profiles for 
 film-simulation plug-in for Affinity and other hosts that load Photoshop 8BF
 plug-ins. It authors lens records from user-supplied manufacturer datasheets,
 traces vector charts, fits the plug-in's distortion and vignette controls, and
-writes complete preset JSON files. A finished preset can be loaded as an external
-spektrafilm preset without touching any C++ or shader code.
+validates the resulting records.
 
 lenswright is a generic toolkit: users supply source documents and create their
-own profiles and presets.
-The preset contract and compatibility target come from spektrafilm-8bf (FartherOut);
-the vector tracing and provenance approach is adapted from stockwright (FartherOut).
-Full attributions are in `docs/CREDITS.md`.
+own profiles. It does not generate spektrafilm presets. The plug-in's normal
+preset system for saving and loading looks is separate and unchanged. The
+parameter names, ranges and lens-effect equations are compatibility targets from
+spektrafilm-8bf (FartherOut); the vector tracing and provenance approach is
+adapted from stockwright (FartherOut). Full attributions are in `docs/CREDITS.md`.
 
 ## Setting up
 
@@ -61,11 +61,8 @@ one. Without it, prefix commands with `.venv\Scripts\` / `.venv/bin/`.
 
 ## Usage
 
-Every record ends the same way: `lenswright validate` checks a single-lens or
-family record, and `lenswright generate` writes complete spektrafilm presets.
-A single-lens record produces one preset per aperture. A family record produces
-one preset per focal length and aperture; `--focal-length` limits generation to
-one variant. The routes differ only in where the record comes from.
+Every record ends with `lenswright validate`, which checks a single-lens or family
+record. The routes differ only in where the record comes from.
 
 **From a user-supplied manufacturer datasheet**, the main route:
 
@@ -84,12 +81,12 @@ string. Then:
 
 ```
 lenswright validate profiles/my_lens.json
-lenswright generate profiles/my_lens.json --output presets
 ```
 
-`generate` starts from the packaged factory preset, or from an explicitly supplied
-`--base` preset, and overlays each aperture's complete lens package on that base
-look. Source metadata stores the PDF basename; input paths remain runtime-only.
+Validation checks the profile structure, provenance, native-image metadata and
+complete aperture parameter packages. Source metadata stores the PDF basename;
+input paths remain runtime-only. The resulting JSON is source data for the
+plug-in's lens-profile workflow, not a saved look.
 
 Family records use `lenswright-family` version 1. They have an explicit
 manufacturer and discrete `focal_length_mm` variants. Each variant wraps a
@@ -111,21 +108,14 @@ frame diagonal, or the image-circle radius, to the output diagonal. Fits retain
 only measured points inside that native radial domain and report the excluded
 source sample count. The original chart points remain unchanged. No format is
 inferred from focal length. Records without metadata retain the legacy 35 mm
-coordinates, and generated presets restore those defaults rather than inherit
-native geometry from a previous look.
-
-For a family, `preset` also accepts `--focal-length <mm>` to select one variant:
-
-```
-lenswright preset profiles/my_family.json 2.8 --focal-length 210
-```
+coordinates for fitting.
 
 ### Datasheet metadata
 
 Profiles and families can include an optional `metadata` object for descriptive
 information collected from datasheets. It is validated and retained in the JSON
-record, but is not copied into generated presets or used to change lens
-parameters. Existing version 1 records do not need this object.
+record, but is not used to change plug-in parameters. Existing version 1 records
+do not need this object.
 
 Common fields include:
 
@@ -160,33 +150,32 @@ See [REPORT.md](docs/REPORT.md) for the implementation notes and limitations, an
 
 ## Data sources and provenance
 
-- **spektrafilm-8bf** (FartherOut): the compatibility authority for the preset
-  envelope, parameter names and ranges, factory defaults, and lens controls. Its
-  parameter/GPU lineage includes spektrafilm OFX (Aedan Diez), where applicable.
+- **spektrafilm-8bf** (FartherOut): the compatibility authority for the parameter
+  names, ranges, neutral defaults and lens controls. Its parameter/GPU lineage
+  includes spektrafilm OFX (Aedan Diez), where applicable.
 - **stockwright** (FartherOut): vector-path extraction, explicit axis calibration,
   and provenance-validation patterns; GPL-3.0-or-later.
 - **User-supplied datasheets**: each profile cites its source document and page.
   Datasheets and their graphics remain copyright their respective makers; users
   retain the relevant attribution and licence notices.
 
-Digitised chart expressions, fit reports, and generated lens profiles/presets are
-CC BY-SA 4.0 when created by lenswright. Full attributions: `docs/CREDITS.md`;
-data terms: `LICENSE-DATA.md`.
+Digitised chart expressions, fit reports and generated lens profiles are CC BY-SA
+4.0 when created by lenswright. Full attributions: `docs/CREDITS.md`; data terms:
+`LICENSE-DATA.md`.
 
 ## Licence
 
-Code is GPL-3.0-or-later (`LICENSE`). Digitised chart expressions, fit reports, and
-generated lens profiles/presets are CC BY-SA 4.0 (`LICENSE-DATA.md`) when created
-by lenswright; user-supplied datasheets remain their makers' property. Derived
+Code is GPL-3.0-or-later (`LICENSE`). Digitised chart expressions, fit reports and
+generated lens profiles are CC BY-SA 4.0 (`LICENSE-DATA.md`) when created by
+lenswright; user-supplied datasheets remain their makers' property. Derived
 profiles should credit the relevant datasheet and note any changes.
 
 ## Layout
 
 ```
 profiles/            user-created lens profile JSON
-presets/             user-generated complete spektrafilm presets
-src/lenswright/      the package: schema, digitize, vectorize, fit, plugin, cli
-tests/               synthetic structural, fitting, and preset tests
+src/lenswright/      the package: schema, parameters, digitize, vectorize, fit, cli
+tests/               synthetic structural, fitting and metadata tests
 docs/                generic roadmap, implementation report, and credits
 ```
 

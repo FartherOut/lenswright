@@ -1,12 +1,12 @@
 [project]
 name = "lenswright"
 version = "0.1.0"
-description = "Digitise manufacturer lens datasheets and create spektrafilm-8bf lens presets"
+description = "Digitise manufacturer lens datasheets and author spektrafilm-8bf lens profiles"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
 authors = [{ name = "FartherOut" }]
-keywords = ["lens", "datasheet", "digitisation", "spektrafilm", "preset"]
+keywords = ["lens", "datasheet", "digitisation", "spektrafilm", "profile"]
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",

@@ -1,35 +1,18 @@
-"""The read-only spektrafilm-8bf preset contract used by lenswright.
+"""Lens-effect parameter packages stored in lens profiles.
 
-The plugin sources were inspected at commit a3c4890 (branch dev).  This module
-contains only the public JSON field names/ranges needed to author a preset; it
-does not import, compile, or modify the plugin.  The packaged factory preset was
-produced by the plugin's own sf_params_init/sf_preset_write codec in a temporary
-harness, so generated presets retain a complete, valid base look.
+The ranges mirror the plug-in's lens controls so lenswright can validate complete
+aperture packages without creating or loading spektrafilm presets. The plug-in
+owns its normal preset system.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from copy import deepcopy
-from functools import lru_cache
-from importlib.resources import files
 from typing import Any
 
-from .native_image import (
-    default_native_preset_parameters,
-    native_preset_parameters,
-    validate_native_preset_parameters,
-)
-
-PRESET_FORMAT = "spektrafilm-preset"
-PRESET_VERSION = 1
-PARAMETER_BLOCK_VERSION = 36
-PLUGIN_REVISION = "a3c4890"
-PLUGIN_BRANCH = "dev"
-
-# Neutral values from sf_params_init() in the inspected plugin.  Keeping the
-# complete lens package here prevents values leaking in from a previous look.
+# Neutral values from sf_params_init() in the inspected plugin. Keeping the
+# complete lens package here lets profile validation require every lens field.
 LENS_DEFAULTS: dict[str, int | float] = {
     "film_gate_on": 0,
     "film_gate_ratio": 0,
@@ -198,13 +181,6 @@ def neutral_lens_parameters() -> dict[str, int | float]:
     return deepcopy(LENS_DEFAULTS)
 
 
-@lru_cache(maxsize=1)
-def factory_preset() -> dict[str, Any]:
-    """Load the complete preset emitted by the plugin's own codec."""
-    resource = files("lenswright.data").joinpath("factory_preset.json")
-    return json.loads(resource.read_text(encoding="utf-8"))
-
-
 def validate_parameters(
     parameters: dict[str, Any], *, require_all: bool = False
 ) -> list[str]:
@@ -234,77 +210,3 @@ def validate_parameters(
         if high is not None and value > high:
             errors.append(f"parameters.{key}: above maximum {high}")
     return errors
-
-
-def validate_preset(preset: dict[str, Any], *, require_all_lens: bool = False) -> list[str]:
-    """Validate the portable preset envelope and every recognised lens field."""
-    if not isinstance(preset, dict):
-        return ["preset must be a JSON object"]
-    errors: list[str] = []
-    if preset.get("format") != PRESET_FORMAT:
-        errors.append(f"format must be {PRESET_FORMAT!r}")
-    if preset.get("version") != PRESET_VERSION:
-        errors.append(f"version must be {PRESET_VERSION}")
-    params = preset.get("params")
-    if not isinstance(params, dict):
-        errors.append("params must be a JSON object")
-        return errors
-    lens_values = {key: value for key, value in params.items() if key in FIELD_RANGES}
-    errors.extend(validate_parameters(lens_values, require_all=require_all_lens))
-    errors.extend(validate_native_preset_parameters(params))
-    for key in ("film", "paper"):
-        if key in params and not isinstance(params[key], str):
-            errors.append(f"params.{key}: stock stem must be a string")
-    return errors
-
-
-def resolve_aperture(apertures: dict[str, Any], aperture: str | float | None) -> str:
-    """Resolve an aperture key numerically, accepting 2, '2', or '2.0'."""
-    if not apertures:
-        raise ValueError("profile contains no aperture presets")
-    if aperture is None:
-        return next(iter(apertures))
-    wanted = float(aperture)
-    for key in apertures:
-        if math.isclose(float(key), wanted, rel_tol=0.0, abs_tol=1e-9):
-            return key
-    raise ValueError(f"aperture {aperture} is not present; choose from {sorted(apertures)}")
-
-
-def make_preset(
-    profile: dict[str, Any],
-    aperture: str | float | None = None,
-    base: dict[str, Any] | None = None,
-    name: str | None = None,
-    native_image: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Overlay one aperture's lens package on a complete base preset.
-
-    The plugin starts from factory defaults when reading a preset and does not
-    treat it as a patch.  Therefore the default base is the complete packaged
-    factory preset, not an empty params object.
-    """
-    apertures = profile.get("apertures")
-    if not isinstance(apertures, dict):
-        raise TypeError("profile.apertures must be an object")
-    key = resolve_aperture(apertures, aperture)
-    entry = apertures[key]
-    parameters = entry.get("parameters")
-    errors = validate_parameters(parameters, require_all=True)
-    if errors:
-        raise ValueError("invalid aperture parameters: " + "; ".join(errors))
-    result = deepcopy(base if base is not None else factory_preset())
-    if not isinstance(result.get("params"), dict):
-        raise TypeError("base preset has no params object")
-    result["format"] = PRESET_FORMAT
-    result["version"] = PRESET_VERSION
-    result["name"] = name or f"{profile.get('name', profile.get('id', 'Lens'))} f/{key}"
-    result["params"].update(deepcopy(parameters))
-    selected_native = native_image if native_image is not None else profile.get("native_image")
-    if selected_native is not None:
-        result["params"].update(native_preset_parameters(selected_native))
-    else:
-        # Native geometry belongs to the lens profile, not to the preceding
-        # look.  Always restore the legacy coordinates for an older record.
-        result["params"].update(default_native_preset_parameters())
-    return result

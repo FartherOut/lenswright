@@ -1,34 +1,33 @@
 # lenswright implementation report
 
-Status: generic toolkit for user-supplied source documents and user-created
-profiles and presets.
+Status: generic toolkit for user-supplied source documents and user-created lens
+profiles.
 
 ## 1. Summary
 
 lenswright provides a Python workflow for reading vector datasheet charts, keeping
-their provenance, fitting the current `spektrafilm-8bf` lens controls, and writing
-complete preset JSON files. The package and its tests use generic lens records and
-synthetic data.
+their provenance, fitting the current `spektrafilm-8bf` lens controls, and
+validating complete lens profile JSON files. The package and its tests use generic
+lens records and synthetic data. It does not produce spektrafilm presets; the
+plug-in's normal preset system for saving and loading looks is separate.
 
 ## 2. Compatibility authority and decisions
 
 The compatibility reference is `spektrafilm-8bf` at commit `a3c4890` on `dev`:
 
-- `hosts/ps8bf/src/preset.c`: preset envelope and field-by-field JSON codec;
-- `hosts/ps8bf/src/params.h` and `params.c`: parameter block version 36,
-  defaults, and validator ranges;
-- `hosts/ps8bf/src/sf_gui_imgui.cpp`: built-in lens-profile behavior and the
-  distinction between a combo profile and an external saved preset;
+- `hosts/ps8bf/src/params.h` and `params.c`: parameter block version 36, defaults,
+  and validator ranges;
+- `hosts/ps8bf/src/sf_gui_imgui.cpp`: built-in lens-profile behaviour, with the
+  plug-in's normal preset system kept separate;
 - `spektra-core/gpu/shaders/SpektraDistortion.comp`: inverse radial distortion
   coordinates and sign convention;
 - `spektra-core/gpu/shaders/SpektraEffects.comp`: film gate and vignette
   equations.
 
-The preset envelope is `{"format":"spektrafilm-preset","version":1,"params":{...}}`.
-Missing fields are initialized to factory defaults; unknown keys are ignored by
-the C reader. lenswright emits a complete factory-based preset. The packaged
-`src/lenswright/data/factory_preset.json` supplies the generic base for preset
-generation.
+The profile schemas remain `lenswright-profile` version 1 and
+`lenswright-family` version 1. The `parameters` module validates the lens-effect
+fields stored in each aperture package against the plug-in's names and ranges.
+It does not create a preset envelope or package factory preset data.
 
 ## 3. Vector tracing and provenance
 
@@ -45,7 +44,7 @@ style, and axis calibration. A chart marked `origin: modelled` includes a method
 explaining the inference. Chart selection and axis calibration are explicit user
 inputs.
 
-## 4. Fitting and preset generation
+## 4. Fitting and profile validation
 
 Distortion and vignetting fits use the current plug-in equations and retain the
 raw points, fit reports, and per-point residuals. The fits are bounded
@@ -56,11 +55,11 @@ outside that domain and report the exclusion count; they do not interpolate new
 points or infer a format from focal length. Records without metadata keep the
 legacy 35 mm equations.
 
-`generate` starts from the packaged factory preset, or from an explicitly supplied
-`--base` preset, and overlays each aperture's complete lens package on that base
-look. Family records use the same complete packages for each discrete focal-length
-variant and aperture. Effects without a justified mapping use neutral defaults.
-There is no interpolation or extrapolation between focal lengths.
+Family records contain discrete focal-length variants, each with a complete
+version 1 profile. Validation checks the variant focal lengths, chart provenance,
+aperture keys and complete parameter packages. Effects without a justified
+mapping use neutral defaults in the profile data. There is no interpolation or
+extrapolation between focal lengths.
 
 ## 5. Validation
 
@@ -68,12 +67,13 @@ The test suite generates its inputs at runtime:
 
 - vector extraction tests use generated PDFs;
 - profile tests cover provenance, calibration, aperture keys, family focal
-  variants, and parameter validation with synthetic profiles and families;
-- preset tests cover complete factory-based overlays for single lenses and
-  focal-length families;
-- metadata tests cover descriptive datasheet fields, validation, family
-  inheritance and the boundary between source metadata and generated presets;
-- numerical tests cover the fitting equations with synthetic curves.
+  variants and parameter validation with synthetic profiles and families;
+- parameter tests cover complete packages, missing fields, unknown fields, ranges
+  and integer fields;
+- metadata tests cover descriptive datasheet fields, validation and family
+  inheritance without mutation;
+- native-image and numerical tests cover geometry and fitting with synthetic
+  curves.
 
 Run the checks from the repository root:
 
@@ -103,10 +103,10 @@ Supply a profile created from the user's own source material:
 
 ```sh
 .venv/bin/lenswright validate /path/to/profile.json
-.venv/bin/lenswright generate /path/to/profile.json --output /path/to/presets
 ```
 
-The generic workflow uses the user's profile path and output directory.
+The generic workflow uses the user's profile path. Lenswright validates the
+record but does not write it into the plug-in project automatically.
 
 ## 8. Credits
 

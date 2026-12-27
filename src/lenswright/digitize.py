@@ -1,8 +1,8 @@
 """Lens-record structure and provenance validation.
 
-The raw record and the preset profile share a JSON format.  A chart marked
-``origin: sheet`` must identify its page, drawing, and axis calibration.  A
-modelled chart must say what was inferred; lenswright never silently labels an
+Lens profiles store measured charts and complete lens-effect parameter packages.
+A chart marked ``origin: sheet`` must identify its page, drawing, and axis calibration.
+A modelled chart must say what was inferred; lenswright never silently labels an
 inferred curve as a manufacturer measurement.
 """
 
@@ -16,7 +16,7 @@ from typing import Any
 
 from .metadata import validate_metadata
 from .native_image import validate_native_image
-from .plugin import validate_parameters
+from .parameters import validate_parameters
 
 PROFILE_SCHEMA = "lenswright-profile"
 PROFILE_VERSION = 1
@@ -188,7 +188,7 @@ def _validate_curve(chart: dict[str, Any], curve: Any, where: str) -> list[str]:
     return errors
 
 
-def validate_profile(record: dict[str, Any], *, require_presets: bool = True) -> list[str]:
+def validate_profile(record: dict[str, Any], *, require_apertures: bool = True) -> list[str]:
     """Validate a lenswright profile and, optionally, its complete apertures."""
     if not isinstance(record, dict):
         return ["profile must be a JSON object"]
@@ -244,7 +244,7 @@ def validate_profile(record: dict[str, Any], *, require_presets: bool = True) ->
                 if isinstance(curve, dict):
                     errors.extend(validate_points(curve.get("points"), f"{where}.points"))
 
-    if require_presets:
+    if require_apertures:
         apertures = record.get("apertures")
         if not isinstance(apertures, dict) or not apertures:
             errors.append("apertures: must be a non-empty object")
@@ -268,7 +268,7 @@ def validate_profile(record: dict[str, Any], *, require_presets: bool = True) ->
 
 
 def validate_family_profile(
-    record: dict[str, Any], *, require_presets: bool = True
+    record: dict[str, Any], *, require_apertures: bool = True
 ) -> list[str]:
     """Validate a family record and each complete version 1 variant profile."""
     if not isinstance(record, dict):
@@ -324,16 +324,16 @@ def validate_family_profile(
         if not isinstance(nested, dict):
             errors.append(f"{where}.profile: must be a JSON object")
             continue
-        nested_errors = validate_profile(nested, require_presets=require_presets)
+        nested_errors = validate_profile(nested, require_apertures=require_apertures)
         errors.extend(f"{where}.profile: {error}" for error in nested_errors)
     return errors
 
 
-def validate_record(record: dict[str, Any], *, require_presets: bool = True) -> list[str]:
+def validate_record(record: dict[str, Any], *, require_apertures: bool = True) -> list[str]:
     """Validate either a single lens profile or a discrete focal-length family."""
     if isinstance(record, dict) and record.get("schema") == FAMILY_SCHEMA:
-        return validate_family_profile(record, require_presets=require_presets)
-    return validate_profile(record, require_presets=require_presets)
+        return validate_family_profile(record, require_apertures=require_apertures)
+    return validate_profile(record, require_apertures=require_apertures)
 
 
 def load_json(path: str | Path) -> dict[str, Any]:

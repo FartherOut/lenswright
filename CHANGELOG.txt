@@ -2,6 +2,9 @@ lenswright changelog
 ====================
 
 Unreleased
+- Removed lens-preset production code, the `generate` and `preset` commands, and
+  packaged factory preset data. Lens profile validation remains available, and
+  the plug-in's normal preset system is unchanged.
 - Added optional datasheet metadata to single-lens and family records, including
   intended applications, mount, spectral range, coatings, MTF information and
   extensible source notes. Metadata is validated and retained without changing
@@ -15,7 +18,7 @@ Unreleased
 - Kept the implementation generic; no combine command or datasheet conversion
   workflow was added.
 
-2026-12-26 — 0.1.0 generic toolkit cleanup
+2026-12-26: 0.1.0 generic toolkit cleanup
 - Removed all bundled manufacturer profiles and presets.
 - Removed the datasheet-specific builder and its tests.
 - Kept generic vector tracing, provenance validation, fitting, and preset generation.

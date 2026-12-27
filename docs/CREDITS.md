@@ -3,17 +3,17 @@
 ## spektrafilm-8bf
 
 FartherOut / spektrafilm-8bf, <https://github.com/FartherOut/spektrafilm-8bf>.
-Compatibility reference for the preset envelope, parameter names and ranges,
-factory defaults, and lens controls. The inspected revision is `a3c4890` on `dev`
-(parameter block version 36). The parameter/GPU lineage includes Aedan Diez's
-spektrafilm OFX, <https://github.com/chaert-s/spektrafilm-ofx>.
+Compatibility reference for the parameter names and ranges, neutral defaults, and
+lens controls. The inspected revision is `a3c4890` on `dev` (parameter block
+version 36). The parameter/GPU lineage includes Aedan Diez's spektrafilm OFX,
+<https://github.com/chaert-s/spektrafilm-ofx>.
 
 ## spektrafilm
 
 Andrea Volpato, <https://github.com/andreavolpato/spektrafilm>.
-Upstream source for film/paper profile data and modeling. The packaged factory
-preset uses the spektrafilm-8bf factory defaults, including stock identifiers;
-retain the applicable upstream notices for any reused film/paper data.
+Upstream source for film/paper profile data and modelling. The plug-in's own
+factory defaults and preset data remain governed by the applicable upstream
+notices; lenswright does not package a factory preset.
 
 ## stockwright
 
@@ -37,6 +37,6 @@ property of their respective makers.
 ## lenswright
 
 FartherOut, 2026. Project code is GPL-3.0-or-later; see `../LICENSE`. Project-created
-digitised chart expressions, fit reports, and generated lens profile/preset data
-carry the CC BY-SA 4.0 notice in `../LICENSE-DATA.md`. Changes are recorded in
+digitised chart expressions, fit reports, and generated lens profile data carry the
+CC BY-SA 4.0 notice in `../LICENSE-DATA.md`. Changes are recorded in
 `../CHANGELOG.txt`.

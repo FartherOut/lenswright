@@ -1,9 +1,9 @@
 """Optional datasheet metadata for lens profiles.
 
 Metadata is descriptive research information. It is validated and retained with
-the source profile, but it is never converted into plug-in parameters or presets.
-Unknown keys are retained as extension data so new datasheet fields can be added
-without changing the rendering contract.
+the source profile, but it is never converted into plug-in parameters. Unknown
+keys are retained as extension data so new datasheet fields can be added without
+changing the profile contract.
 """
 
 from __future__ import annotations

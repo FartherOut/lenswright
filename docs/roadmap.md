@@ -1,28 +1,31 @@
 # lenswright roadmap
 
-Status: generic toolkit for user-created profiles and presets.
+Status: generic toolkit for user-created lens profiles.
 
 ## Completed
 
 - Added optional datasheet metadata for applications, mount, spectral range,
   coatings, MTF information and extensible notes, with validation and family
-  inheritance. Descriptive metadata remains separate from rendering presets.
+  inheritance. Descriptive metadata remains separate from plug-in parameters.
+- Added `lenswright-family` version 1 records with explicit discrete
+  focal-length variants and manufacturer metadata.
+- Removed lens-preset production from lenswright. The plug-in's normal preset
+  system is unchanged.
 
-## Phase 0 — Compatibility survey
+## Phase 0: Compatibility survey
 
-- Inspect the `spektrafilm-8bf` preset codec, parameter defaults, validator ranges,
-  and lens-effect equations.
-- Record the portable preset envelope and the distinction between a complete
-  preset and a patch.
+- Inspect the `spektrafilm-8bf` parameter defaults, validator ranges and
+  lens-effect equations.
+- Record the lens profile and aperture package contract.
 
-## Phase 1 — Python package and vector route
+## Phase 1: Python package and vector route
 
 - Provide a project-local Python package with NumPy, SciPy, and PyMuPDF.
 - Survey curve-like vector paths, flatten lines and cubics, select a chart
   explicitly, calibrate axes, and retain provenance.
 - Use lenswright's own Python modules and direct dependencies.
 
-## Phase 2 — Generic profile schema and validation
+## Phase 2: Generic profile schema and validation
 
 - Validate lens metadata, source citations, chart calibration, curve locators,
   aperture keys, and complete parameter packages.
@@ -30,19 +33,18 @@ Status: generic toolkit for user-created profiles and presets.
 - Distinguish measured (`sheet`) data from inferred (`modelled`) data and require
   an explanation for inferred values.
 
-## Phase 3 — Fitting and preset generation
+## Phase 3: Fitting and profile data
 
 - Fit distortion and vignetting to the current plug-in equations while retaining
   raw traces, fit reports, and per-point residuals.
-- Generate one complete preset per aperture from the packaged factory base or an
-  explicitly supplied base preset. Family records generate per focal length and
-  aperture, with exact choices only.
-- Effects without a justified mapping use neutral defaults.
+- Preserve exact focal-length and aperture choices in single-lens and family
+  profiles.
+- Effects without a justified mapping use neutral defaults in the profile data.
 
-## Phase 4 — Synthetic validation
+## Phase 4: Synthetic validation
 
 - Test vector extraction with generated PDFs.
-- Test profile and preset validation with synthetic profiles.
+- Test profile, family and parameter validation with synthetic data.
 - Test numerical fitting with synthetic curves; generate test inputs at runtime.
 
 ## Planned
@@ -56,5 +58,6 @@ Status: generic toolkit for user-created profiles and presets.
 
 - Maintain `../README.md`, this roadmap, `REPORT.md`, `CREDITS.md`, and the
   project licence notices.
-- Profiles and presets are user-created outputs.
+- Profiles are user-created outputs. The plug-in's normal preset system is
+  separate and outside lenswright's scope.
 - Visual fidelity requires separate host testing.

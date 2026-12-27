@@ -1,4 +1,4 @@
-"""Tests for optional datasheet metadata and its preset boundary."""
+"""Tests for optional datasheet metadata in lens profiles."""
 
 from copy import deepcopy
 
@@ -6,7 +6,6 @@ from test_profile import _family, _profile
 
 from lenswright.digitize import validate_profile, validate_record
 from lenswright.metadata import resolve_metadata, validate_metadata
-from lenswright.profile import preset_from_profile
 
 
 def test_datasheet_metadata_is_valid_and_retained():
@@ -70,20 +69,6 @@ def test_invalid_metadata_is_reported():
     assert "method" in joined
     assert "wavelength" in joined
     assert "extensions" in joined
-
-
-def test_metadata_does_not_change_generated_preset():
-    profile = _profile()
-    baseline = preset_from_profile(profile, "2")
-    profile["metadata"] = {
-        "applications": ["photography"],
-        "mount": "M42",
-        "spectral_range_nm": {"min": 380, "max": 1100},
-    }
-    with_metadata = preset_from_profile(profile, "2")
-    assert with_metadata == baseline
-    assert "metadata" not in with_metadata
-    assert "metadata" not in with_metadata["params"]
 
 
 def test_family_metadata_is_validated_and_resolved_without_mutation():

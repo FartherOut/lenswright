@@ -3,8 +3,8 @@
 A lens profile can describe the image format for which its charts were measured.
 The plug-in normally uses a 36 x 24 mm world; native metadata maps a different
 frame, or a circular image circle, onto that world instead of silently taking a
-35 mm centre crop.  This module is deliberately pure standard library so profile
-validation and preset generation do not need the numerical fitting stack.
+35 mm centre crop. This module is deliberately pure standard library so profile
+validation does not require the numerical fitting stack.
 """
 
 from __future__ import annotations
@@ -12,25 +12,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
-DEFAULT_FRAME_WIDTH_MM = 36.0
-DEFAULT_FRAME_HEIGHT_MM = 24.0
-DEFAULT_ASPECT_RATIO = DEFAULT_FRAME_WIDTH_MM / DEFAULT_FRAME_HEIGHT_MM
 FRAME_MAPPING = "frame"
 IMAGE_CIRCLE_MAPPING = "image_circle"
 MAPPINGS = {FRAME_MAPPING, IMAGE_CIRCLE_MAPPING}
-
-NATIVE_IMAGE_ON = "lens_native_image_on"
-NATIVE_FRAME_WIDTH = "lens_native_frame_width_mm"
-NATIVE_FRAME_HEIGHT = "lens_native_frame_height_mm"
-NATIVE_IMAGE_CIRCLE = "lens_native_image_circle_radius_mm"
-NATIVE_IMAGE_MAPPING = "lens_native_image_mapping"
-NATIVE_PRESET_FIELDS = (
-    NATIVE_IMAGE_ON,
-    NATIVE_FRAME_WIDTH,
-    NATIVE_FRAME_HEIGHT,
-    NATIVE_IMAGE_CIRCLE,
-    NATIVE_IMAGE_MAPPING,
-)
 
 
 def _positive_number(value: Any) -> bool:
@@ -127,68 +111,3 @@ def native_geometry(value: dict[str, Any]) -> dict[str, float | str | None]:
         # a format from a focal length or to discard the stored chart points.
         "radial_domain_mm": diagonal if mapping == IMAGE_CIRCLE_MAPPING else math.hypot(width * 0.5, height * 0.5),
     }
-
-
-def native_preset_parameters(value: dict[str, Any]) -> dict[str, int | float]:
-    """Return optional version-1 preset fields for one native profile."""
-    geometry = native_geometry(value)
-    circle = geometry["image_circle_radius_mm"]
-    return {
-        NATIVE_IMAGE_ON: 1,
-        NATIVE_FRAME_WIDTH: geometry["frame_width_mm"],
-        NATIVE_FRAME_HEIGHT: geometry["frame_height_mm"],
-        NATIVE_IMAGE_CIRCLE: 0.0 if circle is None else circle,
-        NATIVE_IMAGE_MAPPING: 1 if geometry["mapping"] == IMAGE_CIRCLE_MAPPING else 0,
-    }
-
-
-def default_native_preset_parameters() -> dict[str, int | float]:
-    """Return the legacy 35 mm defaults used by old presets and records."""
-    return {
-        NATIVE_IMAGE_ON: 0,
-        NATIVE_FRAME_WIDTH: DEFAULT_FRAME_WIDTH_MM,
-        NATIVE_FRAME_HEIGHT: DEFAULT_FRAME_HEIGHT_MM,
-        NATIVE_IMAGE_CIRCLE: 0.0,
-        NATIVE_IMAGE_MAPPING: 0,
-    }
-
-
-def validate_native_preset_parameters(
-    parameters: dict[str, Any], *, where: str = "params"
-) -> list[str]:
-    """Validate native fields when a preset contains any of them.
-
-    A preset with none of the fields is an old, valid 35 mm preset.  Once one
-    native field is present, the complete optional group is required so a
-    hand-edited preset cannot silently select a partial coordinate mapping.
-    """
-    present = [key for key in NATIVE_PRESET_FIELDS if key in parameters]
-    if not present:
-        return []
-    errors: list[str] = []
-    for key in NATIVE_PRESET_FIELDS:
-        if key not in parameters:
-            errors.append(f"{where}.{key}: required with native-image metadata")
-    if errors:
-        return errors
-    on = parameters[NATIVE_IMAGE_ON]
-    mapping = parameters[NATIVE_IMAGE_MAPPING]
-    if isinstance(on, bool) or not isinstance(on, int) or on not in (0, 1):
-        errors.append(f"{where}.{NATIVE_IMAGE_ON}: must be integer 0 or 1")
-    if isinstance(mapping, bool) or not isinstance(mapping, int) or mapping not in (0, 1):
-        errors.append(f"{where}.{NATIVE_IMAGE_MAPPING}: must be integer 0 or 1")
-    for key in (NATIVE_FRAME_WIDTH, NATIVE_FRAME_HEIGHT):
-        item = parameters[key]
-        if not _positive_number(item):
-            errors.append(f"{where}.{key}: must be a finite positive number")
-    circle = parameters[NATIVE_IMAGE_CIRCLE]
-    if (
-        isinstance(circle, bool)
-        or not isinstance(circle, (int, float))
-        or not math.isfinite(circle)
-        or circle < 0
-    ):
-        errors.append(f"{where}.{NATIVE_IMAGE_CIRCLE}: must be a finite non-negative number")
-    if on == 1 and mapping == 1 and not _positive_number(circle):
-        errors.append(f"{where}.{NATIVE_IMAGE_CIRCLE}: required for image_circle mapping")
-    return errors

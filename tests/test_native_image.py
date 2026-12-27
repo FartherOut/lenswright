@@ -11,11 +11,7 @@ from lenswright.fit import (
     fit_vignetting,
     vignette_transmission,
 )
-from lenswright.native_image import (
-    native_geometry,
-    native_preset_parameters,
-    validate_native_image,
-)
+from lenswright.native_image import native_geometry, validate_native_image
 
 
 def large_frame():
@@ -60,10 +56,6 @@ def test_image_circle_requires_and_uses_its_radius():
     geometry = native_geometry(record)
     assert geometry["distortion_normalisation_mm"] == pytest.approx(81.3)
     assert geometry["vignette_diagonal_mm"] == pytest.approx(81.3)
-    parameters = native_preset_parameters(record)
-    assert parameters["lens_native_image_mapping"] == 1
-    assert parameters["lens_native_image_circle_radius_mm"] == pytest.approx(81.3)
-
     del record["image_circle_radius_mm"]
     assert validate_native_image(record)
 
