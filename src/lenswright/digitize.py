@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .native_image import validate_native_image
 from .plugin import validate_parameters
 
 PROFILE_SCHEMA = "lenswright-profile"
@@ -206,6 +207,8 @@ def validate_profile(record: dict[str, Any], *, require_presets: bool = True) ->
     else:
         for index, source in enumerate(sources):
             errors.extend(_validate_source(source, f"sources[{index}]"))
+    if "native_image" in record:
+        errors.extend(validate_native_image(record["native_image"]))
 
     charts = record.get("charts")
     if not isinstance(charts, dict):
@@ -276,6 +279,8 @@ def validate_family_profile(
     manufacturer = record.get("manufacturer")
     if not isinstance(manufacturer, str) or not manufacturer.strip():
         errors.append("manufacturer: must be a non-empty string")
+    if "native_image" in record:
+        errors.extend(validate_native_image(record["native_image"], where="native_image"))
 
     variants = record.get("variants")
     if not isinstance(variants, list) or not variants:

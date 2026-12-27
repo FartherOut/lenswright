@@ -98,6 +98,22 @@ provenance. Existing version 1 records remain valid. Focal lengths and apertures
 are exact choices; lenswright does not interpolate or extrapolate between them,
 and continuous zoom ranges are not covered.
 
+### Native image geometry
+
+A profile can include an optional `native_image` object at profile or family
+level. It records `mapping` (`frame` or `image_circle`), `frame_width_mm`,
+`frame_height_mm`, `aspect_ratio`, and `image_circle_radius_mm`. An image-circle
+mapping requires a positive radius. The aspect ratio must agree with the frame
+dimensions. Variant metadata overrides the family default.
+
+Native distortion and vignette fits use a uniform radial map from the native
+frame diagonal, or the image-circle radius, to the output diagonal. Fits retain
+only measured points inside that native radial domain and report the excluded
+source sample count. The original chart points remain unchanged. No format is
+inferred from focal length. Records without metadata retain the legacy 35 mm
+coordinates, and generated presets restore those defaults rather than inherit
+native geometry from a previous look.
+
 For a family, `preset` also accepts `--focal-length <mm>` to select one variant:
 
 ```

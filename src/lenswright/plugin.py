@@ -16,6 +16,12 @@ from functools import lru_cache
 from importlib.resources import files
 from typing import Any
 
+from .native_image import (
+    default_native_preset_parameters,
+    native_preset_parameters,
+    validate_native_preset_parameters,
+)
+
 PRESET_FORMAT = "spektrafilm-preset"
 PRESET_VERSION = 1
 PARAMETER_BLOCK_VERSION = 36
@@ -245,6 +251,7 @@ def validate_preset(preset: dict[str, Any], *, require_all_lens: bool = False) -
         return errors
     lens_values = {key: value for key, value in params.items() if key in FIELD_RANGES}
     errors.extend(validate_parameters(lens_values, require_all=require_all_lens))
+    errors.extend(validate_native_preset_parameters(params))
     for key in ("film", "paper"):
         if key in params and not isinstance(params[key], str):
             errors.append(f"params.{key}: stock stem must be a string")
@@ -269,6 +276,7 @@ def make_preset(
     aperture: str | float | None = None,
     base: dict[str, Any] | None = None,
     name: str | None = None,
+    native_image: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Overlay one aperture's lens package on a complete base preset.
 
@@ -292,4 +300,11 @@ def make_preset(
     result["version"] = PRESET_VERSION
     result["name"] = name or f"{profile.get('name', profile.get('id', 'Lens'))} f/{key}"
     result["params"].update(deepcopy(parameters))
+    selected_native = native_image if native_image is not None else profile.get("native_image")
+    if selected_native is not None:
+        result["params"].update(native_preset_parameters(selected_native))
+    else:
+        # Native geometry belongs to the lens profile, not to the preceding
+        # look.  Always restore the legacy coordinates for an older record.
+        result["params"].update(default_native_preset_parameters())
     return result

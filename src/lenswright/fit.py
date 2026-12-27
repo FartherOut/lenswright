@@ -21,6 +21,8 @@ from typing import Any
 import numpy as np
 from scipy.optimize import differential_evolution, least_squares
 
+from .native_image import native_geometry
+
 FRAME_HALF_WIDTH_MM = 18.0
 FRAME_HALF_HEIGHT_MM = 12.0
 FRAME_DIAGONAL_RADIUS_MM = float(np.hypot(FRAME_HALF_WIDTH_MM, FRAME_HALF_HEIGHT_MM))
@@ -74,6 +76,7 @@ def fit_distortion(
     normalisation_mm: float = FRAME_HALF_WIDTH_MM,
     convention: str = "real_image_height",
     coefficient_decimals: int | None = None,
+    native_image: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Fit k1/k2/k3 to a relative-distortion chart.
 
@@ -91,15 +94,39 @@ def fit_distortion(
     error for the real-image convention, and output-radius error for the
     ideal-image convention.  ``coefficient_decimals`` can round the coefficients
     before evaluating the report, ensuring that a serialized fit and its errors
-    describe exactly the same parameter values.
+    describe exactly the same parameter values. ``native_image`` selects an
+    explicit native frame or image-circle normalisation instead of the default
+    35 mm half-width. It does not alter the stored chart or aperture choices.
+    Points outside the explicit native radial domain are excluded from the fit
+    and reported in the fit metadata; no new points are interpolated.
     """
+    if native_image is not None:
+        if normalisation_mm != FRAME_HALF_WIDTH_MM:
+            raise ValueError("native_image and an explicit normalisation_mm are mutually exclusive")
+        normalisation_mm = float(
+            native_geometry(native_image)["distortion_normalisation_mm"]
+        )
     array = _points(points)
-    x = array[:, 0]
-    relative = array[:, 1] / 100.0
     if not np.isfinite(normalisation_mm) or normalisation_mm <= 0:
         raise ValueError("normalisation_mm must be finite and positive")
     if convention not in {"real_image_height", "ideal_image_height"}:
         raise ValueError("unknown distortion convention")
+    source_sample_count = len(array)
+    native_domain = None
+    if native_image is not None:
+        native_domain = float(native_geometry(native_image)["radial_domain_mm"])
+        if convention == "real_image_height":
+            array = array[array[:, 0] <= native_domain]
+        else:
+            relative = array[:, 1] / 100.0
+            if np.any(1.0 + relative <= 0):
+                raise ValueError("relative distortion gives a non-positive radius")
+            measured = array[:, 0] * (1.0 + relative)
+            array = array[measured <= native_domain]
+        if len(array) < 3:
+            raise ValueError("native image domain leaves fewer than three distortion points")
+    x = array[:, 0]
+    relative = array[:, 1] / 100.0
     if coefficient_decimals is not None and (
         isinstance(coefficient_decimals, bool)
         or not isinstance(coefficient_decimals, int)
@@ -149,7 +176,7 @@ def fit_distortion(
         "k2": float(coefficients[1]),
         "k3": float(coefficients[2]),
     }
-    return {
+    report = {
         "method": "linear least squares for the shader inverse radial map",
         "convention": convention,
         "normalisation_mm": float(normalisation_mm),
@@ -165,6 +192,12 @@ def fit_distortion(
         "predicted_mm": predicted.tolist(),
         "sample_count": len(x),
     }
+    if native_image is not None:
+        report["native_image"] = native_image
+        report["native_domain_mm"] = native_domain
+        report["source_sample_count"] = source_sample_count
+        report["excluded_sample_count"] = source_sample_count - len(array)
+    return report
 
 
 def vignette_transmission(
@@ -174,6 +207,7 @@ def vignette_transmission(
     focal_length_mm: float = 35.0,
     aperture: float | None = None,
     natural_falloff: bool = True,
+    native_image: dict[str, Any] | None = None,
 ) -> np.ndarray:
     """Evaluate relative transmission for the plugin's radial E1 model.
 
@@ -182,15 +216,21 @@ def vignette_transmission(
     ``sqrt(2) * radius / hypot(18, 12)``.  Natural falloff uses physical mm;
     mechanical falloff uses the shader's aperture taper.  Cat's-eye is kept at
     zero because a one-dimensional radial chart cannot determine angular
-    structure.
+    structure. ``native_image`` replaces the 35 mm diagonal and aperture
+    reference with the explicit native frame diagonal or image-circle radius.
     """
     radius = np.asarray(radius_mm, dtype=float)
+    diagonal = FRAME_DIAGONAL_RADIUS_MM
+    aperture_diagonal = 21.65
+    if native_image is not None:
+        diagonal = float(native_geometry(native_image)["vignette_diagonal_mm"])
+        aperture_diagonal = diagonal
     amount = float(parameters["vignette_amount"])
     midpoint = float(parameters["vignette_midpoint"])
     softness = max(float(parameters["vignette_softness"]), 1e-3)
     mechanical = float(parameters["vignette_mechanical"])
     edge = float(parameters["vignette_edge_darkening"])
-    cplen = np.sqrt(2.0) * radius / FRAME_DIAGONAL_RADIUS_MM
+    cplen = np.sqrt(2.0) * radius / diagonal
     base = _raised_cosine((cplen - midpoint) / softness)
     mechanical_weight = mechanical * _raised_cosine((cplen - 0.3) / 0.6)
     edge_weight = edge * np.clip(cplen / np.sqrt(2.0), 0.0, 1.0) ** 2
@@ -201,7 +241,9 @@ def vignette_transmission(
         theta = np.arctan(radius / focal_length_mm)
         natural_weight = np.clip(1.0 - np.cos(theta) ** 4, 0.0, 1.0)
         if aperture is not None and aperture > 0:
-            aperture_scale = float(np.clip(focal_length_mm / aperture / 21.65, 0.0, 1.0))
+            aperture_scale = float(
+                np.clip(focal_length_mm / aperture / aperture_diagonal, 0.0, 1.0)
+            )
     mechanical_weight = mechanical_weight * aperture_scale
     weight = np.maximum.reduce((base, mechanical_weight, edge_weight, natural_weight))
     return 1.0 - amount * np.clip(weight, 0.0, 1.0)
@@ -247,6 +289,7 @@ def fit_vignetting(
     focal_length_mm: float = 35.0,
     natural_falloff: bool = True,
     global_search: bool = False,
+    native_image: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Fit E1 controls to relative illuminance (100 percent = no vignetting).
 
@@ -254,9 +297,17 @@ def fit_vignetting(
     ``global_search=True``, a seeded differential-evolution pass is used before
     a final least-squares polish; this is useful for the non-smooth ``max()``
     vignette model.  The default multi-start local fit is faster for tests and
-    interactive use.
+    interactive use. Native metadata also limits the fit to measured points
+    inside the native radial domain, without changing the stored chart.
     """
     array = _points(points)
+    source_sample_count = len(array)
+    native_domain = None
+    if native_image is not None:
+        native_domain = float(native_geometry(native_image)["radial_domain_mm"])
+        array = array[array[:, 0] <= native_domain]
+        if len(array) < 3:
+            raise ValueError("native image domain leaves fewer than three vignetting points")
     radius = array[:, 0]
     target = array[:, 1] / 100.0
     if not math.isfinite(aperture) or aperture <= 0:
@@ -273,6 +324,7 @@ def fit_vignetting(
             focal_length_mm=active_focal_length,
             aperture=aperture if natural_falloff else None,
             natural_falloff=natural_falloff,
+            native_image=native_image,
         )
         return prediction - target
 
@@ -322,9 +374,10 @@ def fit_vignetting(
         focal_length_mm=active_focal_length,
         aperture=aperture if natural_falloff else None,
         natural_falloff=natural_falloff,
+        native_image=native_image,
     )
     error_percent = (prediction - target) * 100.0
-    return {
+    report = {
         "method": "bounded fit to the plugin E1 radial falloff equations",
         "coordinate_model": "full-frame diagonal; roundness=1; cat's-eye=0",
         "natural_falloff": bool(natural_falloff),
@@ -341,3 +394,10 @@ def fit_vignetting(
         "predicted_percent": (prediction * 100.0).tolist(),
         "sample_count": len(radius),
     }
+    if native_image is not None:
+        report["coordinate_model"] = "native image diagonal; roundness=1; cat's-eye=0"
+        report["native_image"] = native_image
+        report["native_domain_mm"] = native_domain
+        report["source_sample_count"] = source_sample_count
+        report["excluded_sample_count"] = source_sample_count - len(array)
+    return report

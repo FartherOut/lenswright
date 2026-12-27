@@ -49,7 +49,12 @@ inputs.
 
 Distortion and vignetting fits use the current plug-in equations and retain the
 raw points, fit reports, and per-point residuals. The fits are bounded
-approximations inside the plug-in's parameter ranges.
+approximations inside the plug-in's parameter ranges. Optional native-image
+metadata selects a uniform radial map from the native frame diagonal or
+image-circle radius to the output diagonal. Native fits exclude measured points
+outside that domain and report the exclusion count; they do not interpolate new
+points or infer a format from focal length. Records without metadata keep the
+legacy 35 mm equations.
 
 `generate` starts from the packaged factory preset, or from an explicitly supplied
 `--base` preset, and overlays each aperture's complete lens package on that base
@@ -83,7 +88,8 @@ Visual fidelity requires separate host import and render testing.
   defocus data require separate plug-in controls or mappings.
 - The radial vignette model covers a bounded set of falloff shapes; exact
   reproduction may require a different model.
-- Other image formats and coordinate conventions need an explicit mapping.
+- Native frame and image-circle mappings are explicit metadata; a mismatched
+  output aspect ratio still requires an intentional crop or gate choice.
 - Automatic chart identification is left to explicit user selection.
 
 ## 7. Reproduction with user data

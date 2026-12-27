@@ -76,11 +76,13 @@ def _preset_for_variant(
         name = (
             f"{profile['name']} {focal_length_label(focal_length)} mm f/{label}"
         )
+    native_image = variant_profile.get("native_image", profile.get("native_image"))
     preset = make_preset(
         variant_profile,
         aperture,
         base=deepcopy(base) if base is not None else None,
         name=name,
+        native_image=native_image,
     )
     preset_errors = validate_preset(preset, require_all_lens=True)
     if preset_errors:

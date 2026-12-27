@@ -6,6 +6,7 @@ from copy import deepcopy
 import pytest
 
 from lenswright.digitize import validate_profile, validate_record
+from lenswright.native_image import native_preset_parameters
 from lenswright.plugin import (
     LENS_DEFAULTS,
     factory_preset,
@@ -224,3 +225,63 @@ def test_single_profile_rejects_focal_length_argument(tmp_path):
     profile = _profile()
     with pytest.raises(ValueError, match="only valid for a family profile"):
         generate_presets(profile, tmp_path, focal_length=210)
+
+
+def test_native_profile_presets_carry_geometry_without_changing_lens_packages():
+    profile = _profile()
+    profile["native_image"] = {
+        "mapping": "frame",
+        "frame_width_mm": 127.0,
+        "frame_height_mm": 101.6,
+        "aspect_ratio": 1.25,
+        "image_circle_radius_mm": None,
+    }
+    original_parameters = deepcopy(profile["apertures"]["2.0"]["parameters"])
+    preset = preset_from_profile(profile, "2")
+    assert preset["params"]["lens_native_image_on"] == 1
+    assert preset["params"]["lens_native_frame_width_mm"] == 127.0
+    assert preset["params"]["lens_native_frame_height_mm"] == 101.6
+    assert preset["params"]["lens_native_image_mapping"] == 0
+    assert profile["apertures"]["2.0"]["parameters"] == original_parameters
+    assert validate_preset(preset, require_all_lens=True) == []
+
+
+def test_legacy_profile_resets_native_geometry_from_a_base_preset():
+    native = {
+        "mapping": "image_circle",
+        "frame_width_mm": 127.0,
+        "frame_height_mm": 101.6,
+        "aspect_ratio": 1.25,
+        "image_circle_radius_mm": 81.3,
+    }
+    base = deepcopy(factory_preset())
+    base["params"].update(native_preset_parameters(native))
+    preset = preset_from_profile(_profile(), "2", base=base)
+    assert preset["params"]["lens_native_image_on"] == 0
+    assert preset["params"]["lens_native_frame_width_mm"] == 36.0
+    assert preset["params"]["lens_native_frame_height_mm"] == 24.0
+    assert preset["params"]["lens_native_image_circle_radius_mm"] == 0.0
+    assert preset["params"]["lens_native_image_mapping"] == 0
+
+
+def test_family_variant_can_override_family_native_geometry():
+    family = _family()
+    family["native_image"] = {
+        "mapping": "frame",
+        "frame_width_mm": 127.0,
+        "frame_height_mm": 101.6,
+        "aspect_ratio": 1.25,
+        "image_circle_radius_mm": None,
+    }
+    family["variants"][0]["profile"]["native_image"] = {
+        "mapping": "image_circle",
+        "frame_width_mm": 16.0,
+        "frame_height_mm": 9.0,
+        "aspect_ratio": 16.0 / 9.0,
+        "image_circle_radius_mm": 9.0,
+    }
+    inherited = preset_from_profile(family, "2", focal_length=210)
+    overridden = preset_from_profile(family, "2", focal_length=240)
+    assert inherited["params"]["lens_native_frame_width_mm"] == 127.0
+    assert overridden["params"]["lens_native_image_mapping"] == 1
+    assert overridden["params"]["lens_native_image_circle_radius_mm"] == 9.0
