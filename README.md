@@ -12,9 +12,7 @@ traces vector charts, fits the plug-in's distortion and vignette controls, and
 validates the resulting records.
 
 lenswright is a generic toolkit: users supply source documents and create their
-own profiles. It does not generate spektrafilm presets. The plug-in's normal
-preset system for saving and loading looks is separate and unchanged. The
-parameter names, ranges and lens-effect equations are compatibility targets from
+own profiles. The parameter names, ranges and lens-effect equations are compatibility targets from
 spektrafilm-8bf (FartherOut); the vector tracing and provenance approach is
 adapted from stockwright (FartherOut). Full attributions are in `docs/CREDITS.md`.
 
@@ -86,7 +84,7 @@ lenswright validate profiles/my_lens.json
 Validation checks the profile structure, provenance, native-image metadata and
 complete aperture parameter packages. Source metadata stores the PDF basename;
 input paths remain runtime-only. The resulting JSON is source data for the
-plug-in's lens-profile workflow, not a saved look.
+plug-in's lens-profile workflow.
 
 Family records use `lenswright-family` version 1. They have an explicit
 manufacturer and discrete `focal_length_mm` variants. Each variant wraps a
